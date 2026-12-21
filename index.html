@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+
+<head>
+
+<meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<title>Бар</title>
+
+<style>
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;
+
+background:radial-gradient(circle at 20% 0%,#3b1466 0%,#0d0a1f 55%) fixed;min-height:100vh;padding:16px 14px 120px}
+
+h1{font-size:22px;margin:4px 0 2px;text-align:center;text-shadow:0 0 18px #c04dff}
+
+.sub{text-align:center;opacity:.6;font-size:13px;margin-bottom:14px}
+
+h2{font-size:14px;letter-spacing:2px;text-transform:uppercase;opacity:.7;margin:18px 0 8px}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;
+
+padding:12px 4px;text-align:center;font-size:13px;transition:.2s;backdrop-filter:blur(6px)}
+
+.card .e{font-size:30px;display:block;margin-bottom:4px}
+
+.card.on{border-color:var(--c);box-shadow:0 0 16px var(--c),inset 0 0 12px rgba(255,255,255,.08);
+
+transform:scale(1.05);background:rgba(255,255,255,.14)}
+
+.glasswrap{display:flex;justify-content:center;margin:6px 0}
+
+.glass{width:120px;height:150px;border:3px solid rgba(255,255,255,.6);border-top-width:2px;
+
+border-radius:6px 6px 40px 40px;overflow:hidden;display:flex;flex-direction:column-reverse;
+
+box-shadow:0 0 25px rgba(192,77,255,.5);background:rgba(255,255,255,.04)}
+
+.layer{flex:1;animation:pour .5s ease-out;transform-origin:bottom;opacity:.9}
+
+@keyframes pour{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+
+.hint{text-align:center;font-size:12px;opacity:.5;margin-top:4px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+
+.chip{padding:9px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.2);font-size:14px;background:rgba(255,255,255,.05)}
+
+.chip.on{background:linear-gradient(90deg,#c04dff,#ff4d8d);border-color:transparent;box-shadow:0 0 14px #c04dff}
+
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px 18px;background:linear-gradient(transparent,#0d0a1f 40%);text-align:center}
+
+.prog{height:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:10px}
+
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4dc3ff,#c04dff,#ff4d8d);transition:width .15s}
+
+#shaker{width:100%;padding:16px;border:0;border-radius:18px;font-size:18px;font-weight:700;color:#fff;
+
+background:linear-gradient(90deg,#c04dff,#ff4d8d);box-shadow:0 0 24px rgba(255,77,141,.6)}
+
+#shaker:disabled{opacity:.35;box-shadow:none}
+
+.shake{animation:sh .12s infinite}
+
+@keyframes sh{0%{transform:rotate(-4deg) translateX(-3px)}50%{transform:rotate(4deg) translateX(3px)}100%{transform:rotate(-4deg) translateX(-3px)}}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🍸 Твой домашний бар</h1>
+
+<div class="sub">Выбери, что есть дома, и встряхни шейкер</div>
+
+
+
+<div class="glasswrap"><div class="glass" id="glass"></div></div>
+
+<div class="hint" id="hint">Стакан пуст</div>
+
+
+
+<h2>Крепкое</h2><div class="grid" id="g1"></div>
+
+<h2>Миксеры</h2><div class="grid" id="g2"></div>
+
+<h2>Фрукты и добавки</h2><div class="grid" id="g3"></div>
+
+<h2>Настроение</h2><div class="chips" id="moods"></div>
+
+
+
+<div class="bar">
+
+  <div class="prog"><i id="pb"></i></div>
+
+  <button id="shaker" disabled>Выбери минимум 2 ингредиента</button>
+
+</div>
+
+
+
+<script>
+
+const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
+
+const DATA = {
+
+ g1:[["Водка","🍶","#9fd8ff"],["Ром","🥃","#c9822b"],["Джин","🍸","#7fe3d0"],["Виски","🥃","#d9a03d"],
+
+     ["Текила","🌵","#e8e35a"],["Коньяк","🍷","#a8501c"],["Ягермейстер","🦌","#3a2a12"],["Вино","🍷","#a1123f"],["Пиво","🍺","#f2b630"]],
+
+ g2:[["Кола","🥤","#4a2512"],["Спрайт","🫧","#b8ff9f"],["Тоник","💧","#d6f3ff"],["Апельсиновый сок","🍊","#ff9a1f"],
+
+     ["Вишнёвый сок","🍒","#b0123a"],["Энергетик","⚡","#d6ff2e"],["Содовая","🫧","#e6f7ff"],["Сироп","🍯","#ff7ac8"],["Молоко","🥛","#fff4e0"]],
+
+ g3:[["Лайм","🍋‍🟩","#7be04a"],["Лимон","🍋","#ffe84a"],["Мята","🌿","#2fd47a"],["Сахар","🧂","#ffffff"],
+
+     ["Лёд","🧊","#bfeaff"],["Кофе","☕","#5a3a22"],["Мёд","🍯","#ffbf2e"],["Клубника","🍓","#ff3b5c"],["Огурец","🥒","#5ccf7a"]]
+
+};
+
+const MOODS=["😌 Лёгкий","🔥 Крепкий","🍬 Сладкий","🍋 Кислый","🎲 Удиви меня"];
+
+let picked=new Map(), mood=MOODS[4], p=0, done=false;
+
+
+
+for(const g in DATA){
+
+  const box=document.getElementById(g);
+
+  DATA[g].forEach(([n,e,c])=>{
+
+    const d=document.createElement('div'); d.className='card'; d.style.setProperty('--c',c);
+
+    d.innerHTML=`<span class="e">${e}</span>${n}`;
+
+    d.onclick=()=>{ if(picked.has(n)){picked.delete(n);d.classList.remove('on')} else {picked.set(n,c);d.classList.add('on')}
+
+      tg.HapticFeedback.selectionChanged(); render(); };
+
+    box.appendChild(d);
+
+  });
+
+}
+
+const mb=document.getElementById('moods');
+
+MOODS.forEach(m=>{const c=document.createElement('div');c.className='chip'+(m===mood?' on':'');c.textContent=m;
+
+  c.onclick=()=>{mood=m;[...mb.children].forEach(x=>x.classList.toggle('on',x===c));tg.HapticFeedback.selectionChanged()};mb.appendChild(c)});
+
+
+
+function render(){
+
+  const gl=document.getElementById('glass'); gl.innerHTML='';
+
+  picked.forEach(c=>{const l=document.createElement('div');l.className='layer';l.style.background=c;gl.appendChild(l)});
+
+  document.getElementById('hint').textContent=picked.size?`В стакане: ${picked.size}`:'Стакан пуст';
+
+  const b=document.getElementById('shaker');
+
+  b.disabled=picked.size<2;
+
+  b.textContent=picked.size<2?'Выбери минимум 2 ингредиента':'🍸 ТРЯСИ ШЕЙКЕР!';
+
+}
+
+
+
+function add(v){
+
+  if(done||picked.size<2) return;
+
+  p=Math.min(100,p+v); document.getElementById('pb').style.width=p+'%';
+
+  const b=document.getElementById('shaker'); b.classList.add('shake'); setTimeout(()=>b.classList.remove('shake'),150);
+
+  tg.HapticFeedback.impactOccurred('medium');
+
+  if(p>=100){
+
+    done=true; tg.HapticFeedback.notificationOccurred('success');
+
+    document.getElementById('shaker').textContent='Готово! Бармен колдует… ✨';
+
+    setTimeout(()=>tg.sendData(JSON.stringify({items:[...picked.keys()],mood:mood})),500);
+
+  }
+
+}
+
+document.getElementById('shaker').onclick=()=>add(7);
+
+
+
+let last=0;
+
+function startMotion(){
+
+  window.addEventListener('devicemotion',e=>{
+
+    const a=e.accelerationIncludingGravity; if(!a) return;
+
+    const f=Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0);
+
+    const now=Date.now();
+
+    if(f>32 && now-last>180){last=now;add(9)}
+
+  });
+
+}
+
+if(typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function'){
+
+  document.body.addEventListener('click',function once(){
+
+    DeviceMotionEvent.requestPermission().then(s=>{if(s==='granted')startMotion()}).catch(()=>{});
+
+    document.body.removeEventListener('click',once);
+
+  });
+
+}else{ startMotion(); }
+
+render();
+
+</script>
+
+</body>
+
+</html>
